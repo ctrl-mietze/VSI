@@ -26,31 +26,24 @@ public final class VsiPackagePreflight {
     private VsiPackagePreflight() {}
 
     public static Result analyze(Context context, Uri uri) throws Exception {
-        File temp = null;
-        File apkFile;
-
         if ("file".equalsIgnoreCase(uri.getScheme()) && uri.getPath() != null) {
-            apkFile = new File(uri.getPath());
-        } else {
-            temp = File.createTempFile("vsi-preflight-", ".apk", context.getCacheDir());
+            return analyzeFile(context, new File(uri.getPath()));
+        }
+        File temp = File.createTempFile("vsi-preflight-", ".apk", context.getCacheDir());
+        try {
             try (InputStream in = context.getContentResolver().openInputStream(uri);
                  FileOutputStream out = new FileOutputStream(temp)) {
                 if (in == null)
                     throw new IllegalStateException("Unable to open APK");
                 IOUtils.copyStream(in, out);
             }
-            apkFile = temp;
-        }
-
-        try {
-            return analyzeFile(context, apkFile);
+            return analyzeFile(context, temp);
         } finally {
-            if (temp != null)
-                temp.delete();
+            temp.delete();
         }
     }
 
-    private static Result analyzeFile(Context context, File apkFile) throws Exception {
+    public static Result analyzeFile(Context context, File apkFile) throws Exception {
         PackageManager pm = context.getPackageManager();
         int flags = PackageManager.GET_PERMISSIONS;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
@@ -77,6 +70,7 @@ public final class VsiPackagePreflight {
         try {
             CharSequence label = incoming.applicationInfo.loadLabel(pm);
             result.appName = label == null ? incoming.packageName : label.toString();
+            result.icon = incoming.applicationInfo.loadIcon(pm);
         } catch (Exception e) {
             result.appName = incoming.packageName;
         }
@@ -91,6 +85,7 @@ public final class VsiPackagePreflight {
             result.installed = true;
             result.installedVersionName = installed.versionName;
             result.installedVersionCode = longVersionCode(installed);
+            result.installedLastUpdateTime = installed.lastUpdateTime;
             result.installedCertificates = certificates(installed);
             result.signatureMatch = sameCertificates(
                     result.incomingCertificates,
@@ -188,6 +183,7 @@ public final class VsiPackagePreflight {
     public static class Result {
         public String packageName;
         public String appName;
+        public android.graphics.drawable.Drawable icon;
         public long versionCode;
         public String versionName;
         public int minSdk;
@@ -196,6 +192,7 @@ public final class VsiPackagePreflight {
         public boolean installed;
         public boolean installedSystemApp;
         public long installedVersionCode;
+        public long installedLastUpdateTime;
         public String installedVersionName;
 
         public boolean signatureMatch;
@@ -205,6 +202,11 @@ public final class VsiPackagePreflight {
         public List<String> installedCertificates = Collections.emptyList();
         public List<String> requestedPermissions = Collections.emptyList();
         public final List<String> addedPermissions = new ArrayList<>();
+
+        public boolean hasSignatureConflict() {
+            return installed && !signatureMatch
+                    && !incomingCertificates.isEmpty() && !installedCertificates.isEmpty();
+        }
 
         @Nullable
         public String firstIncomingCertificate() {

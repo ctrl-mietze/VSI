@@ -1,0 +1,25 @@
+[package]
+name = "vsi-apk-runner"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "vsi_runner"
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "0.21.1"
+rd-apk = { git = "https://github.com/nadabgfccvd/RustyDroid", rev = "02ff8a395c3b2959b40a67a1a0f74e2aa8a64633" }
+rd-dex = { git = "https://github.com/nadabgfccvd/RustyDroid", rev = "02ff8a395c3b2959b40a67a1a0f74e2aa8a64633" }
+rd-vm = { git = "https://github.com/nadabgfccvd/RustyDroid", rev = "02ff8a395c3b2959b40a67a1a0f74e2aa8a64633" }
+rd-render = { git = "https://github.com/nadabgfccvd/RustyDroid", rev = "02ff8a395c3b2959b40a67a1a0f74e2aa8a64633" }
+
+[patch."https://github.com/nadabgfccvd/RustyDroid"]
+rd-apk = { path = "vendor/rd-apk" }
+rd-vm = { path = "vendor/rd-vm" }
+
+[profile.release]
+opt-level = 2
+strip = "symbols"
+incremental = false

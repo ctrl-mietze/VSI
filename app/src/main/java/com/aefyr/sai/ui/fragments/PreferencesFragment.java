@@ -2,6 +2,7 @@ package com.aefyr.sai.ui.fragments;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -40,6 +41,8 @@ import com.aefyr.sai.utils.PreferencesHelper;
 import com.aefyr.sai.utils.PreferencesKeys;
 import com.aefyr.sai.utils.Theme;
 import com.aefyr.sai.utils.VsiAppMode;
+import com.aefyr.sai.utils.VsiApkDefault;
+import com.aefyr.sai.shell.Shell;
 import com.aefyr.sai.utils.VsiBatteryOptimizationHelper;
 import com.aefyr.sai.utils.VsiModeManager;
 import com.aefyr.sai.utils.Utils;
@@ -66,6 +69,7 @@ public class PreferencesFragment extends PreferenceFragmentCompat implements Fil
     private VsiAppMode mPendingModeAfterShizuku;
     private Preference mThemePref;
     private SwitchPreference mAutoThemeSwitch;
+    private SwitchPreference mSuppressChooser;
     private Preference mAutoThemePicker;
 
     private FilePickerDialogFragment mPendingFilePicker;
@@ -118,6 +122,25 @@ public class PreferencesFragment extends PreferenceFragmentCompat implements Fil
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.preferences_main, rootKey);
+
+        mSuppressChooser = findPreference("vsi_suppress_chooser");
+        Context app = requireContext().getApplicationContext();
+        mSuppressChooser.setChecked(VsiApkDefault.isSelected(app));
+        mSuppressChooser.setOnPreferenceChangeListener((pref, value) -> {
+            boolean enable = Boolean.TRUE.equals(value);
+            mSuppressChooser.setEnabled(false);
+            new Thread(() -> {
+                Shell.Result result = VsiApkDefault.set(app, enable);
+                Utils.onMainThread(() -> {
+                    if (!isAdded()) return;
+                    mSuppressChooser.setChecked(VsiApkDefault.isSelected(app));
+                    mSuppressChooser.setEnabled(true);
+                    if (!result.isSuccessful())
+                        Toast.makeText(requireContext(), R.string.vsi_suppress_error, Toast.LENGTH_LONG).show();
+                });
+            }, "VSI APK defaults").start();
+            return false;
+        });
 
         mHomeDirPref = findPreference("home_directory");
         updateHomeDirPrefSummary();
@@ -554,6 +577,8 @@ public class PreferencesFragment extends PreferenceFragmentCompat implements Fil
     @Override
     public void onResume() {
         super.onResume();
+        if (mSuppressChooser != null && mSuppressChooser.isEnabled())
+            mSuppressChooser.setChecked(VsiApkDefault.isSelected(requireContext()));
         updateInstallerSummary();
         updateBatteryOptimizationSummary();
     }

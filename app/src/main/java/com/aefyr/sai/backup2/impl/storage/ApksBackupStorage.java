@@ -47,7 +47,7 @@ import java.util.zip.ZipInputStream;
 
 public abstract class ApksBackupStorage extends BaseBackupStorage {
     private static final String TAG = "ApksBackupStorage";
-    private static Uri EMPTY_ICON = new Uri.Builder().scheme("no").authority("icon").build();
+    protected static final Uri EMPTY_ICON = new Uri.Builder().scheme("no").authority("icon").build();
 
 
     private ExecutorService mTaskExecutor = Executors.newFixedThreadPool(4);
@@ -80,6 +80,10 @@ public abstract class ApksBackupStorage extends BaseBackupStorage {
     protected abstract void deleteFile(Uri uri);
 
     protected abstract long getFileSize(Uri uri);
+
+    protected Backup readExportedApk(Uri uri, SingleBackupTaskConfig config) throws Exception {
+        return getBackupByUri(uri);
+    }
 
     @Override
     public Backup getBackupByUri(Uri uri) throws Exception {
@@ -182,7 +186,7 @@ public abstract class ApksBackupStorage extends BaseBackupStorage {
      * @param backupUri
      * @return
      */
-    private Uri wrapIconUri(Uri backupUri, File cachedIconFile) {
+    protected Uri wrapIconUri(Uri backupUri, File cachedIconFile) {
         return new Uri.Builder().scheme("absi")
                 .authority(BuildConfig.APPLICATION_ID + "." + getStorageId())
                 .appendQueryParameter("cached_icon", cachedIconFile.getAbsolutePath())
@@ -291,9 +295,7 @@ public abstract class ApksBackupStorage extends BaseBackupStorage {
             public void onSuccess(@Nullable Backup backup) {
                 notifyBackupTaskStatusChanged(BackupTaskStatus.succeeded(taskToken, config, backup));
 
-                if (!config.exportMode()) {
-                    notifyBackupAdded(Objects.requireNonNull(backup));
-                }
+                notifyBackupAdded(Objects.requireNonNull(backup));
             }
 
             @Override
@@ -428,7 +430,7 @@ public abstract class ApksBackupStorage extends BaseBackupStorage {
 
         @Override
         public Backup readMeta() throws Exception {
-            return getBackupByUri(mUri);
+            return mConfig.exportMode() ? readExportedApk(mUri, mConfig) : getBackupByUri(mUri);
         }
     }
 

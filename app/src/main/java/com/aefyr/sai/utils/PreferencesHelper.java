@@ -200,11 +200,11 @@ public class PreferencesHelper {
     }
 
     public boolean isInitialIndexingDone() {
-        return mPrefs.getBoolean(PreferencesKeys.INITIAL_INDEXING_RUN, false);
+        return mPrefs.getInt("backup_index_format", 0) >= 2 && mPrefs.getBoolean(PreferencesKeys.INITIAL_INDEXING_RUN, false);
     }
 
     public void setInitialIndexingDone(boolean done) {
-        mPrefs.edit().putBoolean(PreferencesKeys.INITIAL_INDEXING_RUN, done).apply();
+        mPrefs.edit().putInt("backup_index_format", 2).putBoolean(PreferencesKeys.INITIAL_INDEXING_RUN, done).apply();
     }
 
     public boolean isSingleApkExportEnabled() {

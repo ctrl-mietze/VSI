@@ -11,6 +11,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import com.google.android.material.tabs.TabLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -90,7 +91,22 @@ public class BackupFragment extends SaiBaseFragment implements BackupPackagesAda
         });
 
         invalidateAppFeaturesVisibility();
-        mViewModel.getPackages().observe(getViewLifecycleOwner(), mAdapter::setData);
+        TabLayout tabs = findViewById(R.id.backup_tabs);
+        tabs.addTab(tabs.newTab().setText(R.string.vsi_backups_saved), mViewModel.isLibraryOnly());
+        tabs.addTab(tabs.newTab().setText(R.string.vsi_backups_create), !mViewModel.isLibraryOnly());
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override public void onTabSelected(TabLayout.Tab tab) { mViewModel.showLibrary(tab.getPosition() == 0); }
+            @Override public void onTabUnselected(TabLayout.Tab tab) {}
+            @Override public void onTabReselected(TabLayout.Tab tab) {}
+        });
+        mViewModel.getPackages().observe(getViewLifecycleOwner(), apps -> {
+            mAdapter.setData(apps);
+            TextView empty = findViewById(R.id.backup_empty);
+            empty.setText(mViewModel.hasSearchQuery() ? R.string.vsi_backups_not_found : R.string.vsi_backups_empty);
+            empty.setVisibility(apps.isEmpty() && mViewModel.isLibraryOnly() ? View.VISIBLE : View.GONE);
+            findViewById(R.id.button_backup_action).setVisibility(
+                    !mViewModel.isLibraryOnly() || mViewModel.getSelection().hasSelection() ? View.VISIBLE : View.GONE);
+        });
 
         ViewGroup indexingOverlay = findViewById(R.id.overlay_backup_indexing);
         ProgressBar indexingProgressBar = findViewById(R.id.progress_backup_indexing);
@@ -217,6 +233,7 @@ public class BackupFragment extends SaiBaseFragment implements BackupPackagesAda
 
         MaterialButton actionButton = findViewById(R.id.button_backup_action);
         mViewModel.getSelection().asLiveData().observe(getViewLifecycleOwner(), selection -> {
+            actionButton.setVisibility(!mViewModel.isLibraryOnly() || selection.hasSelection() ? View.VISIBLE : View.GONE);
             if (selection.hasSelection()) {
                 searchBarContainer.setVisibility(View.GONE);
                 selectionBarContainer.setVisibility(View.VISIBLE);
@@ -337,6 +354,13 @@ public class BackupFragment extends SaiBaseFragment implements BackupPackagesAda
         super.onHiddenChanged(hidden);
         if (hidden)
             Utils.hideKeyboard(this);
+        else if (mViewModel != null)
+            mViewModel.refreshBackups();
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        if (!isHidden() && mViewModel != null) mViewModel.refreshBackups();
     }
 
     @Override

@@ -141,7 +141,7 @@
     <string name="backup_search_hint">Search apps</string>
     <string name="backup_search_splits_only">Split APKs only</string>
     <string name="backup_search_show_system_apps">Show system apps</string>
-    <string name="backup_warning"><b>Managed backups are currently in beta, please report issues in VSI\'s GitHub repo (you can find the link on about screen)</b>\n\n<b>Backup files format</b>\nVSI backups apps as .apks files (which are just ZIP archives with .apk files) with some meta information added to the archive (such as app name and icon). Backed up .apks files can still be installed as normal .apks files (because they are normal .apks files, except for some additional files in the archive which are ignored by installer)\n\n<b>What is backed up</b>\nCurrently VSI backups only apps APK files (no data/obb/etc)\n\n<b>External changes to backup directory</b>\nVSI doesn\'t automatically keep track of external changes done to files in the backup directory. So, if you\'ve changed them outside of VSI, use reindex option in 3-dots menu at the top right of backup screen to rescan backups directory.\n\n<b>You can always open this help from the 3-dots menu at the top right of backup screen</b></string>
+    <string name="backup_warning">VSI saves APK files and complete split sets. Open Saved to choose a version to restore. If files were changed outside VSI, use the backup menu to rescan the folder.</string>
     <string name="backup_export_all_splits">Backup all split APKs</string>
     <string name="backup_export_all_splits_prompt">Do you want to backup all split APKs?</string>
     <string name="backup_export_selected_apps_prompt">Do you want to backup %d selected apps?</string>
@@ -188,14 +188,14 @@
     <string name="backup_component_apk_files">APK Files</string>
     <string name="backup_component_unknown">Unknown component with type \"%s\"</string>
     <string name="backup_lbs_provider_name">Local storage</string>
-    <string name="backup_lbs_warning_no_dir">Please select a directory to store backups. .apks files exported with VSI 3.10+ in the selected directory will be indexed as backups. Default directory for backups prior to VSI 4.0 used to be Internal Storage > VSI</string>
+    <string name="backup_lbs_warning_no_dir">Choose a backup directory. If you choose Downloads, VSI saves new files in Downloads/Backups.</string>
     <string name="backup_lbs_select_dir">Select directory</string>
     <string name="backup_lbs_current_dir">Current backups directory: %s\n\nNote: VSI will only show backups from the currently selected directory.</string>
     <string name="backup_settings">Backup settings</string>
     <string name="backup_open_app_in_system_settings">Open in system settings</string>
     <string name="backup_open_app_in_system_settings_error">Unable to open app in system settings</string>
     <string name="backup_export_apk">Export as a .apk file</string>
-    <string name="backup_export_apk_desc">Export a single selected part as a .apk file. Exported .apk files are not backups and won\'t be managed by VSI</string>
+    <string name="backup_export_apk_desc">Save the selected APK in your backup library. A split APK on its own may require the other splits to restore the app.</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_main_home_directory">Home directory</string>
@@ -220,8 +220,8 @@
     <string name="settings_main_installer_summary">Installer to use for APKs installation.\nCurrently: %s</string>
     <string name="vsi_system_hook_xposed_description">VSI System Installer integration for LSPosed and Vector</string>
     <string name="vsi_system_hook_title">System Installer Hook</string>
-    <string name="vsi_system_hook_summary">LSPosed / Vector · Redirect Android’s stock APK installer into VSI without replacing the system app.</string>
-    <string name="vsi_system_hook_details">VSI includes an Xposed-compatible system installer hook. Enable VSI as a module in LSPosed or Vector and scope it only to com.google.android.packageinstaller. Direct APK VIEW / INSTALL_PACKAGE launches are then redirected into VSI. Android PackageInstaller confirmation flows remain stock to prevent rootless install loops. Disable the module, remove it from scope, remove Vector/LSPosed, or reboot after temporary root and the original system installer works normally again. No system APK is modified.</string>
+    <string name="vsi_system_hook_summary">Show the Android install dialog in Veyra colors.</string>
+    <string name="vsi_system_hook_details">In Xposed mode, both Package Installer and VSI show the four APK actions. Android handles any required session confirmation.</string>
     <string name="settings_main_allow_downgrade">Allow downgrades</string>
     <string name="settings_main_allow_downgrade_summary">Allow installing an older app version in Root/Shizuku mode. The package signature still has to match.</string>
     <string name="settings_main_allow_test_apks">Allow test APKs</string>
@@ -480,7 +480,7 @@
     <string name="vsi_quick_signature">Signature</string>
     <string name="vsi_quick_signature_match">matches installed app</string>
     <string name="vsi_quick_signature_mismatch">Signature mismatch</string>
-    <string name="vsi_quick_signature_warning">The incoming APK is signed with a different certificate. Android will reject a normal update. A privileged replacement removes the installed package first and can delete its app data.</string>
+    <string name="vsi_quick_signature_warning">Android requires a matching signature for an app update.</string>
     <string name="vsi_quick_new_permissions">New permissions</string>
     <string name="vsi_quick_install">Install</string>
     <string name="vsi_quick_queued">Installation added to VSI.</string>

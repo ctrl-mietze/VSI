@@ -27,10 +27,6 @@
     <string name="vsi_analyzer_requires_privileged_mode">Requiere Shizuku, Xposed, Root o RootXposed.</string>
     <string name="vsi_dev_advanced_apk_analysis">Análisis APK avanzado</string>
     <string name="vsi_dev_advanced_apk_analysis_summary">Activa el analizador profundo de VSI.</string>
-    <string name="vsi_dev_signature_verification_override">Override de verificación de firma</string>
-    <string name="vsi_dev_signature_verification_override_summary">Solo RootXposed. Relaja temporalmente la verificación de firmas durante instalaciones activas y expira a los 3 minutos.</string>
-    <string name="vsi_dev_signature_requires_rootxposed">Solo disponible en modo RootXposed.</string>
-    <string name="vsi_dev_signature_timeout_notice">Política de firma activada durante un máximo de 3 minutos.</string>
     <string name="vsi_dev_permanent_kernel_root_functions">Activar funciones root permanentes del kernel</string>
     <string name="vsi_dev_permanent_kernel_root_functions_summary">Desbloquea Patcher Pro y funciones persistentes de KernelSU/Magisk.</string>
     <string name="vsi_patcher_title">VSI Patcher</string>

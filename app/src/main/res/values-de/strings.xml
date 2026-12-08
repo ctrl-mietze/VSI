@@ -134,7 +134,7 @@
     <string name="backup_search_hint">Apps suchen</string>
     <string name="backup_search_splits_only">Nur getrennte APKs</string>
     <string name="backup_search_show_system_apps">System-Apps anzeigen</string>
-    <string name="backup_warning"><b>Die Verwaltung von Sicherungen befindet sich derzeit in der Testphase. Bitte berichte Fehler im Repositorium von VSI auf GitHub (den Link findest Du unter Über)</b>\n\n<b>Dateiformat der Sicherungen</b>\nVSI sichert Apps als .apks-Dateien (es handelt sich um eine ZIP-Datei mit .apk-Dateien) mit einigen Informationen über Metadaten welche zum Archiv hinzugefügt werden (bspw. App-Name und Symbol). Gesicherte .apks-Dateien können können weiterhin normal als .apks-Dateien installiert werden (weil es sich um normale .apks-Dateien handelt, welche zwar zusätzliche Dateien im Archiv enthalten, die bei der Installation aber ignoriert werden)\n\n<b>Was wird gesichert?</b>\nDerzeit sichert VSI nur APK-Dateien (nicht gesichert werden data/obb/etc)\n\n<b>Externe Änderungen des Sicherungsverzeichnisses</b>\nVSI führt automatisch keine Überwachung von Änderungen an Sicherungsdateien im Sicherungsverzeichnis durch. Wenn Du die Sicherungsdateien außerhalb von VSI verändert hast, benutze die Option zur Indizierung im 3-Punkte-Menü am oberen rechten Rand des Sicherungsbildschirms.\n\n<b>Du kannst diese Hilfe jederzeit über das 3-Punkte-Menü am oberen rechten Rand des Sicherungsbildschirms anzeigen</b></string>
+    <string name="backup_warning">VSI sichert einzelne APKs und vollständige Split-Pakete. Unter „Gesichert“ kannst du eine Version zum Wiederherstellen auswählen. Wurden die Dateien außerhalb von VSI geändert, kannst du den Ordner über das Menü neu einlesen.</string>
     <string name="backup_export_all_splits">Alle Split-APKs sichern</string>
     <string name="backup_export_all_splits_prompt">Möchtest Du alle Split-APKs sichern?</string>
     <string name="backup_export_selected_apps_prompt">Möchtest Du die %d ausgewählte(n) Apps sichern?</string>
@@ -181,14 +181,14 @@
     <string name="backup_component_apk_files">APK-Dateien</string>
     <string name="backup_component_unknown">Unbekannte Komponente mit dem Typ \"%s\"</string>
     <string name="backup_lbs_provider_name">Lokaler Speicher</string>
-    <string name="backup_lbs_warning_no_dir">Bitte wähle ein Verzeichnis zum Speichern von Sicherungen aus. .apks-Dateien die mit VSI 3.10+ exportiert werden, werden als Backups indiziert. Standardverzeichnis für Sicherungen die mit einer Version früher als VSI 4.0 erstellt wurden, befinden sich im internen Speicher &gt; VSI</string>
+    <string name="backup_lbs_warning_no_dir">Wähle einen Sicherungsordner. Wenn du Downloads auswählst, speichert VSI neue Dateien unter Download/Backups.</string>
     <string name="backup_lbs_select_dir">Verzeichnis auswählen</string>
     <string name="backup_lbs_current_dir">Aktuelles Sicherungsverzeichnis: %s\n\nHinweis: VSI wird nur Sicherungen aus dem aktuell ausgewählten Verzeichnis anzeigen.</string>
     <string name="backup_settings">Sicherungseinstellungen</string>
     <string name="backup_open_app_in_system_settings">In den Systemeinstellungen öffnen</string>
     <string name="backup_open_app_in_system_settings_error">App kann in den Systemeinstellungen nicht geöffnet werden</string>
     <string name="backup_export_apk">Als .apk-Datei exportieren</string>
-    <string name="backup_export_apk_desc">Einen ausgewählten Teil als .apk-Datei exportieren. Die exportierten .apk-Dateien sind keine Sicherungen und können nicht mit VSI verwaltet werden</string>
+    <string name="backup_export_apk_desc">Speichert die gewählte APK in deiner Sicherungsliste. Gehört sie zu einer Split-App, können zur Wiederherstellung weitere Teile nötig sein.</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_main_home_directory">Heimatverzeichnis</string>
     <string name="settings_main_home_directory_summary">Startverzeichnis beim Auswählen von APKs\nAktuell: %s</string>
@@ -212,8 +212,8 @@
     <string name="settings_main_installer_summary">Genutzter Installer für APKs-Installation.\nAktuell: %s</string>
     <string name="vsi_system_hook_xposed_description">VSI-Systeminstaller-Integration für LSPosed und Vector</string>
     <string name="vsi_system_hook_title">System-Installer-Hook</string>
-    <string name="vsi_system_hook_summary">LSPosed / Vector · Leitet den Android-Systeminstaller in VSI um, ohne die System-App zu ersetzen.</string>
-    <string name="vsi_system_hook_details">VSI enthält jetzt ein Xposed-kompatibles System-Installer-Modul. Aktiviere VSI in LSPosed oder Vector und setze als Scope ausschließlich com.google.android.packageinstaller. Direkte APK-Aufrufe über VIEW / INSTALL_PACKAGE werden dann in VSI umgeleitet. Bestätigungsabläufe des Android PackageInstaller bleiben absichtlich original, damit bei Rootless keine Installationsschleife entsteht. Modul deaktivieren, aus dem Scope entfernen, Vector/LSPosed entfernen oder nach temporärem Root neu starten: Danach arbeitet der originale Systeminstaller wieder normal. Es wird keine System-APK verändert.</string>
+    <string name="vsi_system_hook_summary">Zeigt den Android-Installationsdialog in Veyra-Farben.</string>
+    <string name="vsi_system_hook_details">Im Xposed-Modus zeigen Paketinstallation und VSI dieselben vier APK-Aktionen. Erforderliche Sitzungsbestätigungen übernimmt Android.</string>
     <string name="settings_main_allow_downgrade">Downgrades erlauben</string>
     <string name="settings_main_allow_downgrade_summary">Erlaubt im Root-/Shizuku-Modus die Installation einer älteren App-Version. Die Paketsignatur muss weiterhin übereinstimmen.</string>
     <string name="settings_main_allow_test_apks">Test-APKs erlauben</string>
@@ -459,7 +459,7 @@
     <string name="vsi_quick_signature">Signatur</string>
     <string name="vsi_quick_signature_match">stimmt mit installierter App überein</string>
     <string name="vsi_quick_signature_mismatch">Signatur stimmt nicht überein</string>
-    <string name="vsi_quick_signature_warning">Die eingehende APK ist mit einem anderen Zertifikat signiert. Android lehnt ein normales Update ab. Ein privilegierter Ersatz entfernt zuerst das installierte Paket und kann dessen App-Daten löschen.</string>
+    <string name="vsi_quick_signature_warning">Android verlangt für ein App-Update eine passende Signatur.</string>
     <string name="vsi_quick_new_permissions">Neue Berechtigungen</string>
     <string name="vsi_quick_install">Installieren</string>
     <string name="vsi_quick_queued">Installation wurde zu VSI hinzugefügt.</string>

@@ -144,7 +144,7 @@ public abstract class BaseSaiPackageInstaller implements SaiPackageInstaller {
     }
 
     @SuppressLint("DefaultLocale")
-    protected String newSessionId() {
+    protected synchronized String newSessionId() {
         long sessionId = mLastSessionId++;
         return String.format("%d@%s", sessionId, getClass().getName());
     }

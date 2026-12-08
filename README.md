@@ -57,14 +57,8 @@ Battery optimization must be disabled before switching App Modes so the selected
 - Spanish and Hindi manual language overrides in addition to German/English.
 - DACH auto-language policy remains: German only for German system locale in DE/AT/CH; otherwise English.
 
-### PixelTweaks reference
+### Reinstall an APK with a different signature
 
-VSI's 0.2.0 security-policy work was informed specifically by the public PixelTweaks project:
-https://github.com/hohojia886/PixelTweaks
+When a standalone APK has a valid signature that differs from the installed app, VSI offers **Reinstall with a different signature** in the APK dialog. Android asks to uninstall the old app and deletes its local app data when the user confirms. VSI then submits the selected APK to Android's installer.
 
-Only two concepts were used as technical reference:
-
-1. app downgrade policy handling;
-2. time-limited, install-session-scoped signature verification policy handling.
-
-PixelTweaks is not a codebase or general feature source for VSI.
+The app downgrade policy introduced in VSI 0.2.0 used [PixelTweaks](https://github.com/hohojia886/PixelTweaks) as a reference.

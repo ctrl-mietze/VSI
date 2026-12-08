@@ -74,6 +74,17 @@ public class SaiPiSessionParams {
         return mDeleteSourceAfterSuccess;
     }
 
+    private String expectedPackageName;
+
+    public SaiPiSessionParams setExpectedPackageName(String name) {
+        expectedPackageName = name;
+        return this;
+    }
+
+    public String expectedPackageName() {
+        return expectedPackageName;
+    }
+
     public SaiPiSessionParams setSourceUris(@NonNull List<Uri> sourceUris) {
         mSourceUris = Collections.unmodifiableList(new ArrayList<>(sourceUris));
         return this;

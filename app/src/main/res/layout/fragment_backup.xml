@@ -29,6 +29,16 @@
             android:textColor="@color/vsi_text_secondary"
             android:textSize="15sp" />
 
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/backup_tabs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:background="@android:color/transparent"
+            app:tabIndicatorColor="@color/vsi_accent"
+            app:tabSelectedTextColor="@color/vsi_accent"
+            app:tabTextColor="@color/vsi_text_secondary" />
+
         <androidx.cardview.widget.CardView
             android:id="@+id/card_search"
             android:layout_width="match_parent"
@@ -122,6 +132,15 @@
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
+        <TextView
+            android:id="@+id/backup_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="20dp"
+            android:gravity="center"
+            android:text="@string/vsi_backups_loading"
+            android:textColor="@color/vsi_text_secondary" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_packages"
             android:layout_width="match_parent"
@@ -140,6 +159,7 @@
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="14dp"
         android:text="@string/backup_filter"
+        android:visibility="gone"
         app:backgroundTint="@color/vsi_accent"
         app:cornerRadius="24dp"
         app:icon="@drawable/ic_filter"

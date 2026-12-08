@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.aefyr.sai.R;
+import com.aefyr.sai.ui.activities.VsiReinstallActivity;
 import com.aefyr.sai.adapters.SplitApkSourceMetaAdapter;
 import com.aefyr.sai.installerx.resolver.urimess.UriHostFactory;
 import com.aefyr.sai.ui.dialogs.base.BaseBottomSheetDialogFragment;
@@ -186,6 +187,13 @@ public class InstallerXDialogFragment extends BaseBottomSheetDialogFragment impl
                     viewSwitcher.setShownView(R.id.container_installerx_error);
                     getPositiveButton().setVisibility(View.VISIBLE);
                     break;
+                case REINSTALL:
+                    Uri source = mViewModel.takeReinstallSource();
+                    if (source != null) {
+                        VsiReinstallActivity.open(requireContext(), source);
+                        dismiss();
+                    }
+                    return;
             }
             revealBottomSheet();
         });

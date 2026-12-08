@@ -210,13 +210,6 @@
             android:title="@string/vsi_dev_xposed_stock_fallback"
             android:summary="@string/vsi_dev_xposed_stock_fallback_summary"
             app:iconSpaceReserved="false" />
-
-        <SwitchPreference
-            android:key="vsi_dev_signature_verification_override"
-            android:defaultValue="false"
-            android:title="@string/vsi_dev_signature_verification_override"
-            android:summary="@string/vsi_dev_signature_verification_override_summary"
-            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory

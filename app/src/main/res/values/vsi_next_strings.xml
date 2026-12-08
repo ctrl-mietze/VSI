@@ -32,10 +32,6 @@
 
     <string name="vsi_dev_advanced_apk_analysis">Advanced APK Analysis</string>
     <string name="vsi_dev_advanced_apk_analysis_summary">Enable VSI\'s deep APK analyzer. Starts at Shizuku/Xposed level and gains privileged diagnostics in Root modes.</string>
-    <string name="vsi_dev_signature_verification_override">Signature Verification Override</string>
-    <string name="vsi_dev_signature_verification_override_summary">RootXposed only. Temporarily relax signature checks only during active install sessions. Automatically expires after 3 minutes.</string>
-    <string name="vsi_dev_signature_requires_rootxposed">Signature Verification Override is available only in RootXposed mode.</string>
-    <string name="vsi_dev_signature_timeout_notice">Signature policy armed for at most 3 minutes and only around active install sessions.</string>
     <string name="vsi_dev_permanent_kernel_root_functions">Activate permanent kernel root functions</string>
     <string name="vsi_dev_permanent_kernel_root_functions_summary">Unlock Patcher Pro and other persistent KernelSU/Magisk functions. Keep disabled for temp-root use.</string>
 

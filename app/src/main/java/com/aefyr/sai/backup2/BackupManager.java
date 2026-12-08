@@ -23,6 +23,7 @@ public interface BackupManager {
     void enqueueBackup(BatchBackupTaskConfig config);
 
     void reindex();
+    void refresh();
 
     LiveData<IndexingStatus> getIndexingStatus();
 

@@ -48,6 +48,7 @@ public class BackupViewModel extends AndroidViewModel {
     private final BackupCustomFilterFactory mFilterFactory = new BackupCustomFilterFactory();
 
     private String mCurrentSearchQuery = "";
+    private boolean libraryOnly = true;
 
     private MutableLiveData<List<BackupApp>> mPackagesLiveData = new MutableLiveData<>();
 
@@ -58,6 +59,7 @@ public class BackupViewModel extends AndroidViewModel {
 
     private LiveFilterApplier<BackupApp> mLiveFilterApplier = new LiveFilterApplier<>();
     private final Observer<List<BackupApp>> mLiveFilterObserver = (apps) -> {
+        if (libraryOnly) return;
         mPackagesLiveData.setValue(apps);
 
         if (mSelection.hasSelection())
@@ -73,8 +75,6 @@ public class BackupViewModel extends AndroidViewModel {
         BackupPackagesFilterConfig filterConfig = new BackupPackagesFilterConfig(mFilterPrefs);
         mBackupFilterConfig.setValue(filterConfig);
         mComplexFilterConfig = filterConfig.toComplexFilterConfig(application);
-
-        mPackagesLiveData.setValue(new ArrayList<>());
 
         mBackupManager = DefaultBackupManager.getInstance(getApplication());
         mBackupRepoPackagesObserver = (packages) -> search(mCurrentSearchQuery);
@@ -108,8 +108,31 @@ public class BackupViewModel extends AndroidViewModel {
 
     public void search(String query) {
         mCurrentSearchQuery = query;
-        mLiveFilterApplier.apply(createComplexFilter(query), new ArrayList<>(mBackupManager.getApps().getValue()));
+        List<BackupApp> all = mBackupManager.getApps().getValue();
+        if (all == null) return;
+        if (libraryOnly) {
+            List<BackupApp> saved = new ArrayList<>();
+            SearchFilter search = new SearchFilter(query);
+            for (BackupApp app : all) {
+                if (app.backupStatus() != BackupStatus.NO_BACKUP && !search.filterSimple(app)) saved.add(app);
+            }
+            Collections.sort(saved, (a, b) -> a.packageMeta().label.compareToIgnoreCase(b.packageMeta().label));
+            mPackagesLiveData.setValue(saved);
+            return;
+        }
+        mLiveFilterApplier.apply(createComplexFilter(query), new ArrayList<>(all));
     }
+
+    public boolean isLibraryOnly() { return libraryOnly; }
+
+    public void showLibrary(boolean library) {
+        if (libraryOnly == library) return;
+        libraryOnly = library;
+        mSelection.clear();
+        search(mCurrentSearchQuery);
+    }
+
+    public boolean hasSearchQuery() { return !mCurrentSearchQuery.isEmpty(); }
 
     public Selection<String> getSelection() {
         return mSelection;
@@ -131,6 +154,8 @@ public class BackupViewModel extends AndroidViewModel {
     public void reindexBackups() {
         mBackupManager.reindex();
     }
+
+    public void refreshBackups() { mBackupManager.refresh(); }
 
     public LiveData<BackupManager.IndexingStatus> getIndexingStatus() {
         return mBackupManager.getIndexingStatus();

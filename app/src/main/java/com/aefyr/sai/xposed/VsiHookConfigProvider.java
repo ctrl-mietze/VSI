@@ -10,7 +10,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.aefyr.sai.utils.PreferencesHelper;
-import com.aefyr.sai.utils.PreferencesKeys;
 import com.aefyr.sai.utils.VsiAppMode;
 import com.aefyr.sai.utils.VsiDeveloperOptions;
 import com.aefyr.sai.utils.VsiModeManager;
@@ -41,11 +40,6 @@ public class VsiHookConfigProvider extends ContentProvider {
         VsiDeveloperOptions dev = VsiDeveloperOptions.getInstance(getContext());
         VsiAppMode mode = VsiModeManager.getMode(getContext());
 
-        long securityTimestamp = prefs.getPrefs().getLong(
-                PreferencesKeys.SECURITY_POLICY_TIMESTAMP,
-                0L
-        );
-
         MatrixCursor cursor = new MatrixCursor(COLUMNS, 1);
         cursor.addRow(new Object[]{
                 mode.hasXposed() ? 1 : 0,
@@ -53,8 +47,9 @@ public class VsiHookConfigProvider extends ContentProvider {
                 dev.xposedVerbose() ? 1 : 0,
                 dev.xposedStockFallback() ? 1 : 0,
                 prefs.shouldAllowDowngrade() ? 1 : 0,
-                dev.signatureVerificationOverride() ? 1 : 0,
-                securityTimestamp
+                // Older hooks can remain loaded until their processes restart.
+                0,
+                0L
         });
         return cursor;
     }

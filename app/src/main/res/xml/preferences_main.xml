@@ -33,6 +33,22 @@
             android:title="@string/settings_main_auto_theme_picker"
             android:summary="@string/settings_main_auto_theme_picker_summary" />
 
+        <SwitchPreference
+            android:key="vsi_suppress_chooser"
+            android:layout="@layout/preference_vsi_row"
+            android:icon="@drawable/ic_pref_enable_apk_action_view"
+            android:title="@string/vsi_suppress_chooser"
+            android:summary="@string/vsi_suppress_chooser_summary"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="vsi_run_apk"
+            android:defaultValue="false"
+            android:layout="@layout/preference_vsi_row"
+            android:icon="@drawable/ic_vsi_play"
+            android:title="@string/vsi_run_setting"
+            android:summary="@string/vsi_run_setting_summary" />
+
         <ListPreference
             android:layout="@layout/preference_vsi_row"
             android:icon="@drawable/ic_pref_show_dialogs"
