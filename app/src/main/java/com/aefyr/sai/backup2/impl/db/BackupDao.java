@@ -10,6 +10,8 @@ import java.util.List;
 
 @Dao
 public interface BackupDao {
+    @Query("SELECT COUNT(*) FROM BackupEntity")
+    int count();
 
     @Transaction
     @Query("SELECT * FROM BackupEntity WHERE uri = :uri")

@@ -9,10 +9,18 @@
         <item>"Größte Dateigröße zuerst"</item>
     </string-array>
     <string-array name="installers">
-        <item>"Ohne Root (empfohlen)"</item>
-        <item>"Mit Root (Root erforderlich)"</item>
-        <item>"Shizuku (Shizuku 3.x erforderlich)"</item>
-        <item>"Xposed / Vector (Xposed erforderlich)"</item>
+        <item>"Ohne Root (Legacy)"</item>
+        <item>"Mit Root (Legacy)"</item>
+        <item>"Shizuku (Legacy)"</item>
+        <item>"Xposed / Vector (Legacy)"</item>
+    </string-array>
+
+    <string-array name="vsi_app_modes">
+        <item>Normal (nicht empfohlen)</item>
+        <item>Shizuku</item>
+        <item>Xposed Software</item>
+        <item>Root (Professionell, Temp-Root unterstützt)</item>
+        <item>RootXposed (am besten mit Root)</item>
     </string-array>
     <string-array name="size_units">
         <item>B</item>
@@ -40,7 +48,29 @@
         <item>Zeitstempel</item>
     </string-array>
     <string-array name="backup_dir_selection_methods">
-        <item>Intern (SAI)</item>
+        <item>Intern (VSI)</item>
         <item>System (Android)</item>
     </string-array>
+
+    <string-array name="installer_feedback_modes">
+        <item>Keine</item>
+        <item>App-Dialog</item>
+        <item>Benachrichtigung</item>
+        <item>Pop-up</item>
+    </string-array>
+
+    <string-array name="vsi_languages">
+        <item>System (DE / AT / CH → Deutsch, sonst English)</item>
+        <item>Deutsch</item>
+        <item>English</item>
+        <item>Español</item>
+        <item>हिन्दी</item>
+    </string-array>
+    <string-array name="vsi_rollback_modes">
+        <item>Aus</item>
+        <item>App-Daten bei Rollback wiederherstellen</item>
+        <item>App-Daten bei Rollback löschen</item>
+        <item>Aktuelle App-Daten bei Rollback behalten</item>
+    </string-array>
+
 </resources>

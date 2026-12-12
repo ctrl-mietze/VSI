@@ -21,6 +21,7 @@ import com.aefyr.sai.installerx.common.SplitPart;
 import com.aefyr.sai.installerx.postprocessing.DeviceInfoAwarePostprocessor;
 import com.aefyr.sai.installerx.postprocessing.HugeAppWarningPostprocessor;
 import com.aefyr.sai.installerx.postprocessing.SortPostprocessor;
+import com.aefyr.sai.installerx.resolver.appmeta.AppMeta;
 import com.aefyr.sai.installerx.resolver.appmeta.DefaultAppMetaExtractor;
 import com.aefyr.sai.installerx.resolver.meta.impl.DefaultSplitApkSourceMetaResolver;
 import com.aefyr.sai.installerx.resolver.urimess.SourceType;
@@ -33,6 +34,10 @@ import com.aefyr.sai.installerx.resolver.urimess.impl.DefaultUriMessResolver;
 import com.aefyr.sai.model.apksource.ApkSource;
 import com.aefyr.sai.utils.Logs;
 import com.aefyr.sai.utils.PreferencesHelper;
+import com.aefyr.sai.utils.VsiDeveloperOptions;
+import com.aefyr.sai.utils.VsiExternalApk;
+import com.aefyr.sai.utils.VsiInstallPolicy;
+import com.aefyr.sai.utils.VsiPackageValidator;
 import com.aefyr.sai.utils.SimpleAsyncTask;
 
 import java.io.File;
@@ -58,6 +63,7 @@ public class InstallerXDialogViewModel extends ViewModel {
 
     private Selection<String> mPartsSelection = new Selection<>(new SimpleKeyStorage());
     private List<UriMessResolutionResult> mResolutionResults;
+    private Uri mReinstallSource;
 
     public InstallerXDialogViewModel(@NonNull Context appContext, @Nullable UriHost uriHost) {
         mContext = appContext;
@@ -83,6 +89,13 @@ public class InstallerXDialogViewModel extends ViewModel {
 
     public Selection<String> getPartsSelection() {
         return mPartsSelection;
+    }
+
+    @Nullable
+    public Uri takeReinstallSource() {
+        Uri source = mReinstallSource;
+        mReinstallSource = null;
+        return source;
     }
 
     public void setApkSourceFiles(List<File> apkSourceFiles) {
@@ -171,18 +184,16 @@ public class InstallerXDialogViewModel extends ViewModel {
     }
 
     private void install(ApkSource apkSource, List<Uri> sourceUris) {
-        SaiPiSessionParams params = new SaiPiSessionParams(apkSource)
-                .setAllowDowngrade(mPrefsHelper.shouldAllowDowngrade())
-                .setAllowTestApks(mPrefsHelper.shouldAllowTestApks())
-                .setTargetUserId(mPrefsHelper.getTargetUserId())
-                .setDeleteSourceAfterSuccess(mPrefsHelper.shouldDeleteSourceAfterInstall())
-                .setSourceUris(sourceUris);
+        SaiPiSessionParams params = VsiInstallPolicy.apply(
+                mContext,
+                new SaiPiSessionParams(apkSource).setSourceUris(sourceUris)
+        );
 
         mInstaller.enqueueSession(mInstaller.createSessionOnInstaller(mPrefsHelper.getInstaller(), params));
     }
 
     public enum State {
-        NO_DATA, LOADING, LOADED, WARNING, ERROR
+        NO_DATA, LOADING, LOADED, WARNING, ERROR, REINSTALL
     }
 
     private static class LoadMetaTaskInput {
@@ -199,6 +210,7 @@ public class InstallerXDialogViewModel extends ViewModel {
         SplitApkSourceMeta meta;
         Set<String> splitsToSelect;
         List<UriMessResolutionResult> resolutionResults;
+        Uri reinstallSource;
 
         private LoadMetaTaskResult(@Nullable SplitApkSourceMeta meta, @Nullable Set<String> splitsToSelect, @NonNull List<UriMessResolutionResult> resolutionResults) {
             this.meta = meta;
@@ -234,17 +246,67 @@ public class InstallerXDialogViewModel extends ViewModel {
             UriMessResolutionResult resolutionResult = resolutionResults.get(0);
             if (resolutionResult.isSuccessful()) {
                 SplitApkSourceMeta meta = resolutionResult.meta();
+                VsiDeveloperOptions dev = VsiDeveloperOptions.getInstance(mContext);
+
+                if (dev.strictValidation()) {
+                    VsiPackageValidator.Result validation = VsiPackageValidator.validate(meta);
+                    if (!validation.isValid()) {
+                        ArrayList<UriMessResolutionResult> failed = new ArrayList<>();
+                        failed.add(UriMessResolutionResult.failure(
+                                resolutionResult.sourceType(),
+                                resolutionResult.uris(),
+                                new UriMessResolutionError(
+                                        "VSI validation failed:\n" + validation.describe(),
+                                        false
+                                )
+                        ));
+                        return new LoadMetaTaskResult(null, null, failed);
+                    }
+                }
+
+                Uri reinstallSource = findReinstallSource(resolutionResult);
+                if (reinstallSource != null) {
+                    LoadMetaTaskResult result = new LoadMetaTaskResult(meta, null, resolutionResults);
+                    result.reinstallSource = reinstallSource;
+                    return result;
+                }
+
                 HashSet<String> splitsToSelect = new HashSet<>();
 
                 for (SplitPart part : meta.flatSplits()) {
-                    if (part.isRecommended())
+                    if (dev.allowIncompatibleSplits()) {
                         splitsToSelect.add(part.localPath());
+                    } else if (dev.autoSelectRecommended() && part.isRecommended()) {
+                        splitsToSelect.add(part.localPath());
+                    }
                 }
 
                 return new LoadMetaTaskResult(meta, splitsToSelect, resolutionResults);
             }
 
             return new LoadMetaTaskResult(null, null, resolutionResults);
+        }
+
+        @Nullable
+        private Uri findReinstallSource(UriMessResolutionResult result) {
+            if (result.sourceType() != SourceType.APK_FILES || result.uris().size() != 1
+                    || !VsiExternalApk.targetsCurrentUser(mContext)) return null;
+
+            AppMeta app = result.meta().appMeta();
+            if (app == null || app.packageName == null || mContext.getPackageName().equals(app.packageName)) return null;
+
+            try {
+                mContext.getPackageManager().getPackageInfo(app.packageName, 0);
+                Uri source = result.uris().get(0);
+                VsiExternalApk apk = VsiExternalApk.open(mContext, source);
+                try {
+                    return apk.isReinstallCandidate(mContext) ? source : null;
+                } finally {
+                    apk.file.delete();
+                }
+            } catch (Exception ignored) {
+                return null;
+            }
         }
 
         private List<Uri> flattenInputToUris(LoadMetaTaskInput input) {
@@ -263,6 +325,13 @@ public class InstallerXDialogViewModel extends ViewModel {
 
         @Override
         protected void onWorkDone(LoadMetaTaskResult result) {
+            if (result.reinstallSource != null) {
+                mResolutionResults = null;
+                mReinstallSource = result.reinstallSource;
+                mState.setValue(State.REINSTALL);
+                return;
+            }
+
             mResolutionResults = result.resolutionResults;
 
             if (mResolutionResults.size() == 0) {

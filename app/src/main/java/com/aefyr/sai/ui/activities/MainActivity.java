@@ -12,17 +12,14 @@ import androidx.preference.PreferenceManager;
 
 import com.aefyr.sai.R;
 import com.aefyr.sai.backup2.impl.DefaultBackupManager;
-import com.aefyr.sai.billing.BillingManager;
-import com.aefyr.sai.billing.DefaultBillingManager;
 import com.aefyr.sai.ui.fragments.BackupFragment;
 import com.aefyr.sai.ui.fragments.Installer2Fragment;
 import com.aefyr.sai.ui.fragments.InstallerFragment;
-import com.aefyr.sai.ui.fragments.LegacyInstallerFragment;
 import com.aefyr.sai.ui.fragments.PreferencesFragment;
 import com.aefyr.sai.utils.FragmentNavigator;
 import com.aefyr.sai.utils.MiuiUtils;
-import com.aefyr.sai.utils.PreferencesHelper;
 import com.aefyr.sai.utils.PreferencesKeys;
+import com.aefyr.sai.utils.VsiModeManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends ThemedActivity implements BottomNavigationView.OnNavigationItemSelectedListener, FragmentNavigator.FragmentFactory {
@@ -35,18 +32,15 @@ public class MainActivity extends ThemedActivity implements BottomNavigationView
 
     private boolean mIsNavigationEnabled = true;
 
-    private BillingManager mBillingManager;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        mBillingManager = DefaultBillingManager.getInstance(this);
-
         //TODO is this ok?
         DefaultBackupManager.getInstance(this);
 
+        VsiModeManager.startCorrectService(this);
         showMiuiWarning();
 
 
@@ -141,13 +135,13 @@ public class MainActivity extends ThemedActivity implements BottomNavigationView
 
     private InstallerFragment getInstallerFragment() {
         if (mInstallerFragment == null)
-            mInstallerFragment = PreferencesHelper.getInstance(this).useOldInstaller() ? new LegacyInstallerFragment() : new Installer2Fragment();
+            mInstallerFragment = new Installer2Fragment();
         return mInstallerFragment;
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        mBillingManager.refresh();
+        VsiModeManager.startCorrectService(this);
     }
 }

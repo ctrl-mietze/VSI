@@ -17,6 +17,17 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission
+        android:name="android.permission.INSTALL_PACKAGES"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.DELETE_PACKAGES"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.INTERACT_ACROSS_USERS_FULL"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
     <application
@@ -51,6 +62,10 @@
             android:grantUriPermissions="false" />
 
         <activity android:name=".ui.activities.BackupSettingsActivity" />
+        <activity android:name=".runner.RunnerActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize" />
+        <service android:name=".runner.RunnerService" android:exported="false"
+            android:isolatedProcess="true" android:process=":apk_guest" />
         <activity android:name=".ui.activities.BackupManageAppActivity" />
         <activity android:name=".ui.activities.MiActivity" />
         <activity
@@ -298,9 +313,13 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".ui.activities.ApkActionViewProxyActivity">
+        <activity
+            android:name=".ui.activities.ApkActionViewProxyActivity"
+            android:theme="@style/VsiExternalInstallerDialog"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.INSTALL_PACKAGE" />
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
@@ -317,9 +336,31 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.activities.VsiReinstallActivity"
+            android:exported="false"
+            android:theme="@style/VsiExternalInstallerDialog" />
+
+        <receiver android:name=".installer2.impl.rootless.InstallStatusReceiver" android:exported="false" />
+
         <service android:name=".installer.rootless.RootlessSAIPIService" />
 
+        <service
+            android:name=".service.VsiLiteService"
+            android:exported="false" />
+        <service
+            android:name=".service.VsiVService"
+            android:exported="false" />
+        <service
+            android:name=".service.VsiSystemService"
+            android:exported="false" />
+
         <activity android:name=".ui.activities.PreferencesActivity" />
+        <activity android:name=".ui.activities.VsiPackageConverterActivity" />
+        <activity android:name=".ui.activities.VsiPackageRepairActivity" />
+        <activity android:name=".ui.activities.VsiInstallerDoctorActivity" />
+        <activity android:name=".ui.activities.VsiAdvancedAnalyzerActivity" />
+        <activity android:name=".ui.activities.VsiPatcherActivity" />
         <activity android:name=".ui.activities.AboutActivity" />
         <activity android:name=".ui.activities.ConfirmationIntentWrapperActivity" />
         <activity android:name=".installer2.impl.rootless.ConfirmationIntentWrapperActivity2" />

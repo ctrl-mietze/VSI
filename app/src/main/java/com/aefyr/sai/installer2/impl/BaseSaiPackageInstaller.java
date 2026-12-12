@@ -12,7 +12,11 @@ import com.aefyr.sai.installer2.base.model.SaiPiSessionParams;
 import com.aefyr.sai.installer2.base.model.SaiPiSessionState;
 import com.aefyr.sai.installer2.base.model.SaiPiSessionStatus;
 import com.aefyr.sai.utils.Logs;
+import com.aefyr.sai.utils.PreferencesHelper;
 import com.aefyr.sai.utils.Utils;
+import com.aefyr.sai.utils.VsiDeveloperOptions;
+import com.aefyr.sai.utils.VsiInstallerFeedback;
+import com.aefyr.sai.utils.VsiSessionHistoryStore;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,6 +51,21 @@ public abstract class BaseSaiPackageInstaller implements SaiPackageInstaller {
     }
 
     @Override
+    public boolean discardSession(String sessionId) {
+        SaiPiSessionParams removed = mCreatedSessions.remove(sessionId);
+        if (removed == null)
+            return false;
+
+        mSessionStates.remove(sessionId);
+        try {
+            removed.apkSource().close();
+        } catch (Exception e) {
+            Logs.w(tag(), "Unable to close discarded VSI session source " + sessionId, e);
+        }
+        return true;
+    }
+
+    @Override
     public void registerSessionObserver(SaiPiSessionObserver observer) {
         mObservers.add(observer);
     }
@@ -58,7 +77,18 @@ public abstract class BaseSaiPackageInstaller implements SaiPackageInstaller {
 
     @Override
     public List<SaiPiSessionState> getSessions() {
-        return Collections.unmodifiableList(new ArrayList<>(mSessionStates.values()));
+        VsiDeveloperOptions dev = VsiDeveloperOptions.getInstance(getContext());
+        ArrayList<SaiPiSessionState> visible = new ArrayList<>();
+
+        for (SaiPiSessionState state : mSessionStates.values()) {
+            if (state.status() == SaiPiSessionStatus.INSTALLATION_FAILED && !dev.keepFailedSessions())
+                continue;
+            if (state.status() == SaiPiSessionStatus.INSTALLATION_SUCCEED && !dev.keepSuccessSessions())
+                continue;
+            visible.add(state);
+        }
+
+        return Collections.unmodifiableList(visible);
     }
 
     protected void setSessionState(String sessionId, SaiPiSessionState state) {
@@ -67,7 +97,17 @@ public abstract class BaseSaiPackageInstaller implements SaiPackageInstaller {
 
         if (state.status() == SaiPiSessionStatus.INSTALLATION_SUCCEED || state.status() == SaiPiSessionStatus.INSTALLATION_FAILED) {
             SaiPiSessionParams params = mActiveSessions.remove(sessionId);
-            if (state.status() == SaiPiSessionStatus.INSTALLATION_SUCCEED && params != null && params.deleteSourceAfterSuccess()) {
+
+            VsiSessionHistoryStore.getInstance(getContext()).record(state, params);
+
+            if (VsiInstallerFeedback.MODE_NOTIFICATION.equals(
+                    PreferencesHelper.getInstance(getContext()).getInstallerFeedbackMode())) {
+                VsiInstallerFeedback.showInstallResultNotification(getContext(), state);
+            }
+
+            if (state.status() == SaiPiSessionStatus.INSTALLATION_SUCCEED
+                    && params != null
+                    && params.deleteSourceAfterSuccess()) {
                 deleteSourceUris(params.sourceUris());
             }
         }
@@ -104,7 +144,7 @@ public abstract class BaseSaiPackageInstaller implements SaiPackageInstaller {
     }
 
     @SuppressLint("DefaultLocale")
-    protected String newSessionId() {
+    protected synchronized String newSessionId() {
         long sessionId = mLastSessionId++;
         return String.format("%d@%s", sessionId, getClass().getName());
     }

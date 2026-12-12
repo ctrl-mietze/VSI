@@ -16,6 +16,7 @@ public class SaiPiSessionParams {
     private boolean mAllowDowngrade;
     private boolean mAllowTestApks;
     private int mTargetUserId = -1;
+    private int mRollbackMode = -1;
     private boolean mDeleteSourceAfterSuccess;
     private List<Uri> mSourceUris = Collections.emptyList();
 
@@ -46,6 +47,15 @@ public class SaiPiSessionParams {
         return mAllowTestApks;
     }
 
+    public SaiPiSessionParams setRollbackMode(int rollbackMode) {
+        mRollbackMode = rollbackMode;
+        return this;
+    }
+
+    public int rollbackMode() {
+        return mRollbackMode;
+    }
+
     public SaiPiSessionParams setTargetUserId(int targetUserId) {
         mTargetUserId = targetUserId;
         return this;
@@ -62,6 +72,17 @@ public class SaiPiSessionParams {
 
     public boolean deleteSourceAfterSuccess() {
         return mDeleteSourceAfterSuccess;
+    }
+
+    private String expectedPackageName;
+
+    public SaiPiSessionParams setExpectedPackageName(String name) {
+        expectedPackageName = name;
+        return this;
+    }
+
+    public String expectedPackageName() {
+        return expectedPackageName;
     }
 
     public SaiPiSessionParams setSourceUris(@NonNull List<Uri> sourceUris) {

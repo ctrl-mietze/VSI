@@ -1,0 +1,3 @@
+RustyDroid, revision 02ff8a395c3b2959b40a67a1a0f74e2aa8a64633
+https://github.com/nadabgfccvd/RustyDroid
+The embedded Android build uses the APK parser, DEX interpreter and renderer. Font notices are included here.

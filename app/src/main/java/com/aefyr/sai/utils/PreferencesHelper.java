@@ -106,6 +106,20 @@ public class PreferencesHelper {
         return mPrefs.getBoolean(PreferencesKeys.DELETE_SOURCE_AFTER_INSTALL, false);
     }
 
+    /**
+     * Android PackageManager rollback data policy.
+     * -1 = disabled, 0 = restore, 1 = wipe, 2 = retain.
+     */
+    public int getRollbackMode() {
+        String raw = mPrefs.getString(PreferencesKeys.ROLLBACK_MODE, "-1");
+        try {
+            int mode = Integer.parseInt(raw);
+            return mode >= -1 && mode <= 2 ? mode : -1;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
     public void setBackupFileNameFormat(String format) {
         mPrefs.edit().putString(PreferencesKeys.BACKUP_FILE_NAME_FORMAT, format).apply();
     }
@@ -127,12 +141,34 @@ public class PreferencesHelper {
         }
     }
 
-    public boolean useOldInstaller() {
-        return mPrefs.getBoolean(PreferencesKeys.USE_OLD_INSTALLER, false);
+    public String getInstallerFeedbackMode() {
+        if (mPrefs.contains(PreferencesKeys.INSTALLER_FEEDBACK_MODE)) {
+            return mPrefs.getString(
+                    PreferencesKeys.INSTALLER_FEEDBACK_MODE,
+                    VsiInstallerFeedback.MODE_DIALOG
+            );
+        }
+
+        // Automatic migration from the old boolean setting.
+        boolean oldDialogs = mPrefs.getBoolean(PreferencesKeys.SHOW_INSTALLER_DIALOGS, true);
+        String migrated = oldDialogs
+                ? VsiInstallerFeedback.MODE_DIALOG
+                : VsiInstallerFeedback.MODE_NONE;
+
+        mPrefs.edit()
+                .putString(PreferencesKeys.INSTALLER_FEEDBACK_MODE, migrated)
+                .apply();
+
+        return migrated;
     }
 
+    @Deprecated
     public boolean showInstallerDialogs() {
-        return mPrefs.getBoolean(PreferencesKeys.SHOW_INSTALLER_DIALOGS, true);
+        return VsiInstallerFeedback.MODE_DIALOG.equals(getInstallerFeedbackMode());
+    }
+
+    public String getLanguageMode() {
+        return mPrefs.getString(PreferencesKeys.VSI_LANGUAGE, VsiLocaleHelper.MODE_SYSTEM);
     }
 
     public boolean shouldShowAppFeatures() {
@@ -164,11 +200,11 @@ public class PreferencesHelper {
     }
 
     public boolean isInitialIndexingDone() {
-        return mPrefs.getBoolean(PreferencesKeys.INITIAL_INDEXING_RUN, false);
+        return mPrefs.getInt("backup_index_format", 0) >= 2 && mPrefs.getBoolean(PreferencesKeys.INITIAL_INDEXING_RUN, false);
     }
 
     public void setInitialIndexingDone(boolean done) {
-        mPrefs.edit().putBoolean(PreferencesKeys.INITIAL_INDEXING_RUN, done).apply();
+        mPrefs.edit().putInt("backup_index_format", 2).putBoolean(PreferencesKeys.INITIAL_INDEXING_RUN, done).apply();
     }
 
     public boolean isSingleApkExportEnabled() {
