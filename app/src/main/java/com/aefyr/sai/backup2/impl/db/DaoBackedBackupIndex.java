@@ -59,8 +59,6 @@ public class DaoBackedBackupIndex implements BackupIndex {
         return mDao.getBackupMetaForUri(uri.toString());
     }
 
-    @Override public int count() { return mDao.count(); }
-
     @Nullable
     @Override
     public Backup getLatestBackupForPackage(String pkg) {

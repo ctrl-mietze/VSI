@@ -14,6 +14,7 @@ import com.aefyr.sai.utils.BackupNameFormat;
 import com.aefyr.sai.utils.DbgPreferencesHelper;
 import com.aefyr.sai.utils.Utils;
 import com.aefyr.sai.utils.saf.FileUtils;
+import com.aefyr.sai.utils.saf.SafUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,22 +25,21 @@ public class LocalBackupUtils {
 
     /**
      * @param c
-     * @param directory destination directory under the user's grant
+     * @param backupDirUri
      * @param packageMeta
      * @param apksFile     if true, created file will have .apks extension, otherwise - .apk
      * @return
      */
     @SuppressLint("DefaultLocale")
     @Nullable
-    public static synchronized Uri createBackupFile(Context c, DocumentFile directory, PackageMeta packageMeta, boolean apksFile) {
+    public static Uri createBackupFile(Context c, Uri backupDirUri, PackageMeta packageMeta, boolean apksFile) {
 
         String extension = apksFile ? "apks" : "apk";
 
-        Uri uri = directory.getUri();
-        if (ContentResolver.SCHEME_FILE.equals(uri.getScheme())) {
-            return createBackupUriViaFileIO(c, new File(Objects.requireNonNull(uri.getPath())), packageMeta, extension);
-        } else if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
-            return createBackupUriViaSaf(c, directory, packageMeta, extension);
+        if (ContentResolver.SCHEME_FILE.equals(backupDirUri.getScheme())) {
+            return createBackupUriViaFileIO(c, new File(Objects.requireNonNull(backupDirUri.getPath())), packageMeta, extension);
+        } else if (ContentResolver.SCHEME_CONTENT.equals(backupDirUri.getScheme())) {
+            return createBackupUriViaSaf(c, backupDirUri, packageMeta, extension);
         }
 
         return null;
@@ -75,20 +75,24 @@ public class LocalBackupUtils {
 
     @SuppressLint("DefaultLocale")
     @Nullable
-    private static Uri createBackupUriViaSaf(Context c, DocumentFile backupDirFile, PackageMeta packageMeta, String extension) {
+    private static Uri createBackupUriViaSaf(Context c, Uri backupDirUri, PackageMeta packageMeta, String extension) {
+        DocumentFile backupDirFile = DocumentFile.fromTreeUri(c, backupDirUri);
+        if (backupDirFile == null)
+            return null;
+
         String backupFileName = getFileNameForPackageMeta(c, packageMeta);
 
         String actualBackupFileName = String.format("%s.%s", backupFileName, extension);
         int suffix = 0;
         while (true) {
-            if (backupDirFile.findFile(actualBackupFileName) == null)
+            DocumentFile backupFileCandidate = DocumentFile.fromSingleUri(c, SafUtils.buildChildDocumentUri(backupDirUri, actualBackupFileName));
+            if (backupFileCandidate == null || !backupFileCandidate.exists())
                 break;
 
             actualBackupFileName = String.format("%s(%d).%s", backupFileName, ++suffix, extension);
         }
 
-        String mime = extension.equals("apk") ? "application/vnd.android.package-archive" : "application/x-apks";
-        DocumentFile backupFile = backupDirFile.createFile(mime, FileUtils.buildValidFatFilename(actualBackupFileName));
+        DocumentFile backupFile = backupDirFile.createFile("saf/sucks", FileUtils.buildValidFatFilename(actualBackupFileName));
         if (backupFile == null)
             return null;
 
@@ -104,19 +108,5 @@ public class LocalBackupUtils {
             backupFileName = backupFileName.substring(0, 160);
 
         return Utils.escapeFileName(backupFileName);
-    }
-
-    static boolean matchesLegacyApkName(Context context, String name, PackageMeta meta) {
-        String format = LocalBackupStorageProvider.getInstance(context).getBackupNameFormat();
-        for (String template : new String[]{format, "NAME_PACKAGE_VERSION"}) {
-            String marker = "vsistamphere";
-            String stem = BackupNameFormat.format(template.replace("TIMESTAMP", marker), meta);
-            for (String variant : new String[]{stem, stem.replace('.', ',')}) {
-                String safe = FileUtils.buildValidFatFilename(Utils.escapeFileName(variant.substring(0, Math.min(160, variant.length()))));
-                String pattern = java.util.regex.Pattern.quote(safe).replace(marker, "\\E[0-9]+\\Q");
-                if (name.matches(pattern + "(?:\\([0-9]+\\))?\\.apk")) return true;
-            }
-        }
-        return false;
     }
 }

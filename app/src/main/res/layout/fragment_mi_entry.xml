@@ -54,7 +54,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_mi_open_dev_settings"
-                style="@style/VSIMaterialButton"
+                style="@style/SAIMaterialButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
@@ -63,7 +63,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_mi_continue"
-                style="@style/VSIMaterialButton.Outlined"
+                style="@style/SAIMaterialButton.Outlined"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"

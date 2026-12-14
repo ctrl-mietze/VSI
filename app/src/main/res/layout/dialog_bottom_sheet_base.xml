@@ -37,7 +37,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_bottom_sheet_dialog_base_cancel"
-            style="@style/VSIMaterialButton.Outlined"
+            style="@style/SAIMaterialButton.Outlined"
             android:layout_width="0dp"
             android:layout_height="54dp"
             android:layout_marginEnd="5dp"
@@ -47,7 +47,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_bottom_sheet_dialog_base_ok"
-            style="@style/VSIMaterialButton"
+            style="@style/SAIMaterialButton"
             android:layout_width="0dp"
             android:layout_height="54dp"
             android:layout_marginStart="5dp"

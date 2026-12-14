@@ -17,6 +17,7 @@ public class ConfirmationIntentWrapperActivity2 extends AppCompatActivity {
 
     private static final int REQUEST_CODE_CONFIRM_INSTALLATION = 322;
 
+    private boolean mFinishedProperly = false;
 
     private int mSessionId;
     private Intent mConfirmationIntent;
@@ -46,8 +47,18 @@ public class ConfirmationIntentWrapperActivity2 extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == REQUEST_CODE_CONFIRM_INSTALLATION) {
+            mFinishedProperly = true;
             finish();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+
+        if (isFinishing() && !mFinishedProperly)
+            start(this, mSessionId, mConfirmationIntent); //Because if user doesn't confirm/cancel the installation, PackageInstaller session will hang
+
     }
 
     public static void start(Context c, int sessionId, Intent confirmationIntent) {
@@ -60,7 +71,7 @@ public class ConfirmationIntentWrapperActivity2 extends AppCompatActivity {
     }
 
     private void sendErrorBroadcast(int sessionID, int status) {
-        Intent statusIntent = new Intent(this, InstallStatusReceiver.class);
+        Intent statusIntent = new Intent(RootlessSaiPiBroadcastReceiver.ACTION_DELIVER_PI_EVENT);
         statusIntent.putExtra(PackageInstaller.EXTRA_STATUS, status);
         statusIntent.putExtra(PackageInstaller.EXTRA_SESSION_ID, sessionID);
 

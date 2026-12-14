@@ -46,7 +46,7 @@ public class ApksSingleBackupTaskExecutor extends SingleBackupTaskExecutor {
             if (getConfig().exportMode()) {
                 if (apkFiles.size() == 1) {
                     executeWithoutPacking(apkFiles.get(0));
-                    notifySucceeded(getFile().readMeta());
+                    notifySucceeded(null);
                 } else {
                     throw new IllegalArgumentException("Config has exportMode set to true, but there are multiple apk files");
                 }

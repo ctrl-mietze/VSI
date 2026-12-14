@@ -67,10 +67,9 @@ public class DefaultBackupManager implements BackupManager, BackupStorage.Observ
     private Map<String, PackageMeta> mInstalledApps;
     private MutableLiveData<List<PackageMeta>> mInstalledAppsLiveData = new MutableLiveData<>(Collections.emptyList());
     private Handler mWorkerHandler;
-    private final Runnable scan = this::scanBackups;
 
     private Map<String, BackupApp> mApps;
-    private MutableLiveData<List<BackupApp>> mAppsLiveData = new MutableLiveData<>();
+    private MutableLiveData<List<BackupApp>> mAppsLiveData = new MutableLiveData<>(Collections.emptyList());
 
     private MutableLiveData<IndexingStatus> mIndexingStatus = new MutableLiveData<>(new IndexingStatus());
 
@@ -142,12 +141,7 @@ public class DefaultBackupManager implements BackupManager, BackupStorage.Observ
     @Override
     public void reindex() {
         mPrefsHelper.setInitialIndexingDone(false);
-        refresh();
-    }
-
-    @Override public void refresh() {
-        mWorkerHandler.removeCallbacks(scan);
-        mWorkerHandler.post(scan);
+        mWorkerHandler.post(this::scanBackups);
     }
 
     @Override
@@ -289,6 +283,7 @@ public class DefaultBackupManager implements BackupManager, BackupStorage.Observ
             return;
         }
 
+        mIndexingStatus.postValue(new IndexingStatus(0, 1));
         try {
             Stopwatch sw = new Stopwatch();
             Log.i(TAG, "Indexing backup storage...");
@@ -296,34 +291,40 @@ public class DefaultBackupManager implements BackupManager, BackupStorage.Observ
             List<Backup> backups = new ArrayList<>();
 
             List<Uri> backupFileUris = mStorage.listBackupFiles();
-            boolean changed = !mPrefsHelper.isInitialIndexingDone() || backupFileUris.size() != mIndex.count();
             for (int i = 0; i < backupFileUris.size(); i++) {
                 Uri backupFileUri = backupFileUris.get(i);
-                Backup cached = mIndex.getBackupMetaForUri(backupFileUri);
+                String fileHash = mStorage.getBackupFileHash(backupFileUri);
+
+                Log.i(TAG, String.format("Indexing %s@%s", backupFileUri, fileHash));
+
                 try {
-                    if (cached != null && mStorage.getBackupFileHash(backupFileUri).equals(cached.contentHash())) {
-                        backups.add(cached);
-                    } else {
-                        changed = true;
-                        backups.add(mStorage.getBackupByUri(backupFileUri));
-                    }
+                    Backup backup = mStorage.getBackupByUri(backupFileUri);
+                    backups.add(backup);
+                    Log.i(TAG, String.format("Indexed %s@%s", backupFileUri, fileHash));
                 } catch (Exception e) {
-                    if (cached != null) backups.add(cached);
-                    Log.w(TAG, "Backup metadata temporarily unavailable", e);
+                    Log.w(TAG, String.format("Unable to get meta for %s@%s, skipping", backupFileUri, fileHash), e);
                 }
-                if (changed) mIndexingStatus.postValue(new IndexingStatus(i + 1, backupFileUris.size()));
+
+                mIndexingStatus.postValue(new IndexingStatus(i + 1, backupFileUris.size()));
             }
-            if (!changed) return;
-            mIndex.rewrite(backups, this);
+
+            try {
+                mIndex.rewrite(backups, this);
+                Log.i(TAG, "Index rewritten");
+            } catch (Exception e) {
+                Log.w(TAG, "Unable to rewrite index", e);
+                throw e;
+            }
+
             mPrefsHelper.setInitialIndexingDone(true);
-            rebuildAppList();
             Log.i(TAG, String.format("Backup storage indexed in %d ms.", sw.millisSinceStart()));
         } catch (Exception e) {
-            Log.w(TAG, "Backup folder could not be indexed", e);
-            mPrefsHelper.setInitialIndexingDone(false);
-        } finally {
-            mIndexingStatus.postValue(new IndexingStatus());
+            //TODO handle this
+            throw new RuntimeException(e);
         }
+
+        mIndexingStatus.postValue(new IndexingStatus());
+        rebuildAppList();
     }
 
     @WorkerThread
@@ -439,8 +440,6 @@ public class DefaultBackupManager implements BackupManager, BackupStorage.Observ
 
     @Override
     public InputStream getIconInputStream(Backup backup) throws Exception {
-        if (backup instanceof com.aefyr.sai.backup2.impl.db.BackupWithComponents)
-            return mContext.getContentResolver().openInputStream(backup.iconUri());
         return mStorage.getBackupIcon(backup.iconUri());
     }
 

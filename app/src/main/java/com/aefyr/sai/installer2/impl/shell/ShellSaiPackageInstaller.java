@@ -25,7 +25,6 @@ import com.aefyr.sai.utils.Logs;
 import com.aefyr.sai.utils.MiuiUtils;
 import com.aefyr.sai.utils.PreferencesHelper;
 import com.aefyr.sai.utils.Utils;
-import com.aefyr.sai.utils.VsiDeveloperOptions;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -57,6 +56,8 @@ public abstract class ShellSaiPackageInstaller extends BaseSaiPackageInstaller {
             if (!mAwaitingBroadcast.get())
                 return;
 
+            mAwaitingBroadcast.set(false);
+
             String installedPackage;
             try {
                 installedPackage = intent.getDataString().replace("package:", "");
@@ -69,8 +70,6 @@ public abstract class ShellSaiPackageInstaller extends BaseSaiPackageInstaller {
                 return;
             }
 
-            if (!mAwaitingBroadcast.compareAndSet(true, false))
-                return;
             setSessionState(mCurrentSessionId, new SaiPiSessionState.Builder(mCurrentSessionId, SaiPiSessionStatus.INSTALLATION_SUCCEED).packageName(installedPackage).resolvePackageMeta(getContext()).build());
             unlockInstallation();
         }
@@ -101,13 +100,6 @@ public abstract class ShellSaiPackageInstaller extends BaseSaiPackageInstaller {
         Integer androidSessionId = null;
         try (ApkSource apkSource = params.apkSource()) {
 
-            if (VsiDeveloperOptions.getInstance(getContext()).verboseInstallLogs()) {
-                Logs.d(tag(), "VSI privileged install start: downgrade=" + params.allowDowngrade()
-                        + ", testOnly=" + params.allowTestApks()
-                        + ", user=" + params.targetUserId()
-                        + ", sourceCount=" + params.sourceUris().size());
-            }
-
             if (!getShell().isAvailable()) {
                 setSessionState(sessionId, new SaiPiSessionState.Builder(sessionId, SaiPiSessionStatus.INSTALLATION_FAILED).error(getContext().getString(R.string.installer_error_shell, getInstallerName(), getShellUnavailableMessage()), null).build());
                 unlockInstallation();
@@ -116,15 +108,6 @@ public abstract class ShellSaiPackageInstaller extends BaseSaiPackageInstaller {
 
             androidSessionId = createAndroidSession(params);
 
-            if (VsiDeveloperOptions.getInstance(getContext()).verboseInstallLogs()) {
-                Logs.d(tag(), "VSI privileged session created: androidSessionId="
-                        + androidSessionId
-                        + ", targetUser=" + params.targetUserId()
-                        + ", allowDowngrade=" + params.allowDowngrade()
-                        + ", allowTest=" + params.allowTestApks()
-                        + ", sources=" + params.sourceUris());
-            }
-
             int currentApkFile = 0;
             while (apkSource.nextApk()) {
                 if (apkSource.getApkLength() == -1) {
@@ -132,27 +115,11 @@ public abstract class ShellSaiPackageInstaller extends BaseSaiPackageInstaller {
                     unlockInstallation();
                     return;
                 }
-                Shell.Command writeCommand = new Shell.Command(
-                        "pm",
-                        "install-write",
-                        "-S",
-                        String.valueOf(apkSource.getApkLength()),
-                        String.valueOf(androidSessionId),
-                        String.format("%d.apk", currentApkFile++)
-                );
-                if (VsiDeveloperOptions.getInstance(getContext()).verboseInstallLogs())
-                    Logs.d(tag(), "Executing: " + writeCommand);
-                ensureCommandSucceeded(getShell().exec(writeCommand, apkSource.openApkInputStream()));
+                ensureCommandSucceeded(getShell().exec(new Shell.Command("pm", "install-write", "-S", String.valueOf(apkSource.getApkLength()), String.valueOf(androidSessionId), String.format("%d.apk", currentApkFile++)), apkSource.openApkInputStream()));
             }
 
-            boolean waitForBroadcast = params.expectedPackageName() == null && params.targetUserId() < 0;
-            mAwaitingBroadcast.set(waitForBroadcast);
-            Shell.Command commitCommand = new Shell.Command("pm", "install-commit", String.valueOf(androidSessionId));
-            if (VsiDeveloperOptions.getInstance(getContext()).verboseInstallLogs())
-                Logs.d(tag(), "Executing: " + commitCommand);
-            Shell.Result installationResult = getShell().exec(commitCommand);
-            if (VsiDeveloperOptions.getInstance(getContext()).verboseInstallLogs())
-                Logs.d(tag(), "install-commit result: " + installationResult);
+            mAwaitingBroadcast.set(true);
+            Shell.Result installationResult = getShell().exec(new Shell.Command("pm", "install-commit", String.valueOf(androidSessionId)));
             if (!installationResult.isSuccessful()) {
                 mAwaitingBroadcast.set(false);
 
@@ -163,14 +130,12 @@ public abstract class ShellSaiPackageInstaller extends BaseSaiPackageInstaller {
                         .build());
 
                 unlockInstallation();
-            } else if (!waitForBroadcast) {
-                // A successful synchronous commit belongs to this session. Unrelated broadcasts
-                // must never trigger deletion or backup for an external install.
+            } else if (params.targetUserId() >= 0) {
+                // PACKAGE_ADDED is delivered in the target user and may never reach VSI in the
+                // current user. A successful synchronous install-commit is authoritative here.
                 mAwaitingBroadcast.set(false);
                 setSessionState(sessionId, new SaiPiSessionState.Builder(sessionId, SaiPiSessionStatus.INSTALLATION_SUCCEED)
                         .appTempName(appTempName)
-                        .packageName(params.expectedPackageName())
-                        .resolvePackageMeta(getContext())
                         .build());
                 unlockInstallation();
             }
@@ -216,9 +181,9 @@ public abstract class ShellSaiPackageInstaller extends BaseSaiPackageInstaller {
         try {
             saiVersion = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException e) {
-            Log.wtf(tag(), "Unable to get VSI version", e);
+            Log.wtf(tag(), "Unable to get SAI version", e);
         }
-        return String.format("%s: %s %s | %s | Android %s | Using %s ApkSource implementation | VSI %s", getContext().getString(R.string.installer_device), Build.BRAND, Build.MODEL, MiuiUtils.isMiui() ? "MIUI" : "Not MIUI", Build.VERSION.RELEASE, apkSource.getClass().getSimpleName(), saiVersion);
+        return String.format("%s: %s %s | %s | Android %s | Using %s ApkSource implementation | SAI %s", getContext().getString(R.string.installer_device), Build.BRAND, Build.MODEL, MiuiUtils.isMiui() ? "MIUI" : "Not MIUI", Build.VERSION.RELEASE, apkSource.getClass().getSimpleName(), saiVersion);
     }
 
     private int createAndroidSession(SaiPiSessionParams params) throws RuntimeException {
@@ -240,13 +205,7 @@ public abstract class ShellSaiPackageInstaller extends BaseSaiPackageInstaller {
         List<Pair<Shell.Command, String>> attemptedCommands = new ArrayList<>();
 
         for (Shell.Command commandToAttempt : commandsToAttempt) {
-            if (VsiDeveloperOptions.getInstance(getContext()).verboseInstallLogs())
-                Logs.d(tag(), "Executing: " + commandToAttempt);
-
             Shell.Result result = getShell().exec(commandToAttempt);
-
-            if (VsiDeveloperOptions.getInstance(getContext()).verboseInstallLogs())
-                Logs.d(tag(), "install-create result: " + result);
             attemptedCommands.add(new Pair<>(commandToAttempt, result.toString()));
 
             if (!result.isSuccessful()) {
@@ -285,11 +244,6 @@ public abstract class ShellSaiPackageInstaller extends BaseSaiPackageInstaller {
         if (params.allowTestApks())
             args.add("-t");
 
-        if (params.rollbackMode() >= 0) {
-            args.add("--enable-rollback");
-            args.add(String.valueOf(params.rollbackMode()));
-        }
-
         if (params.targetUserId() >= 0) {
             args.add("--user");
             args.add(String.valueOf(params.targetUserId()));
@@ -303,10 +257,7 @@ public abstract class ShellSaiPackageInstaller extends BaseSaiPackageInstaller {
         args.add("-i");
         args.add(getShell().makeLiteral(BuildConfig.APPLICATION_ID));
 
-        Shell.Command command = new Shell.Command("pm", args.toArray(new String[0]));
-        if (VsiDeveloperOptions.getInstance(getContext()).verboseInstallLogs())
-            Logs.d(tag(), "VSI install-create: " + command);
-        return command;
+        return new Shell.Command("pm", args.toArray(new String[0]));
     }
 
     private Integer extractSessionId(String commandResult) {

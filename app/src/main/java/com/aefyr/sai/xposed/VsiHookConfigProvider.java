@@ -10,21 +10,16 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.aefyr.sai.utils.PreferencesHelper;
-import com.aefyr.sai.utils.VsiAppMode;
-import com.aefyr.sai.utils.VsiDeveloperOptions;
-import com.aefyr.sai.utils.VsiModeManager;
+import com.aefyr.sai.utils.PreferencesValues;
 
+/**
+ * Tiny read-only bridge used by the hook running inside the stock package
+ * installer process. It exposes no private user data; only the currently
+ * selected VSI installer mode.
+ */
 public class VsiHookConfigProvider extends ContentProvider {
 
-    private static final String[] COLUMNS = new String[]{
-            "enabled",
-            "appMode",
-            "verbose",
-            "stockFallback",
-            "allowDowngrade",
-            "signatureOverride",
-            "securityTimestamp"
-    };
+    private static final String[] COLUMNS = new String[]{"enabled", "installer"};
 
     @Override
     public boolean onCreate() {
@@ -36,20 +31,12 @@ public class VsiHookConfigProvider extends ContentProvider {
     public Cursor query(@NonNull Uri uri, @Nullable String[] projection,
                         @Nullable String selection, @Nullable String[] selectionArgs,
                         @Nullable String sortOrder) {
-        PreferencesHelper prefs = PreferencesHelper.getInstance(getContext());
-        VsiDeveloperOptions dev = VsiDeveloperOptions.getInstance(getContext());
-        VsiAppMode mode = VsiModeManager.getMode(getContext());
+        int installer = PreferencesHelper.getInstance(getContext()).getInstaller();
 
         MatrixCursor cursor = new MatrixCursor(COLUMNS, 1);
         cursor.addRow(new Object[]{
-                mode.hasXposed() ? 1 : 0,
-                mode.value(),
-                dev.xposedVerbose() ? 1 : 0,
-                dev.xposedStockFallback() ? 1 : 0,
-                prefs.shouldAllowDowngrade() ? 1 : 0,
-                // Older hooks can remain loaded until their processes restart.
-                0,
-                0L
+                installer == PreferencesValues.INSTALLER_XPOSED ? 1 : 0,
+                installer
         });
         return cursor;
     }

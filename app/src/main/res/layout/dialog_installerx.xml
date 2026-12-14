@@ -28,7 +28,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_installerx_fp_internal"
-            style="@style/VSIMaterialButton"
+            style="@style/SAIMaterialButton"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:text="@string/filepicker_internal"
@@ -36,7 +36,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_installerx_fp_saf"
-            style="@style/VSIMaterialButton.Outlined"
+            style="@style/SAIMaterialButton.Outlined"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="8dp"

@@ -3,6 +3,7 @@ package com.aefyr.sai.installer2.impl.rootless;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -60,14 +61,7 @@ public class RootlessSaiPackageInstaller extends BaseSaiPackageInstaller impleme
 
         mBroadcastReceiver = new RootlessSaiPiBroadcastReceiver(getContext());
         mBroadcastReceiver.addEventObserver(this);
-    }
-
-    boolean ownsSession(int id) {
-        return mAndroidPiSessionIdToSaiPiSessionId.containsKey(id);
-    }
-
-    void receiveStatus(Intent intent) {
-        mWorkerHandler.post(() -> mBroadcastReceiver.onReceive(getContext(), intent));
+        getContext().registerReceiver(mBroadcastReceiver, new IntentFilter(RootlessSaiPiBroadcastReceiver.ACTION_DELIVER_PI_EVENT), null, mWorkerHandler);
     }
 
     @Override
@@ -111,9 +105,8 @@ public class RootlessSaiPackageInstaller extends BaseSaiPackageInstaller impleme
                 }
             }
 
-            Intent callbackIntent = new Intent(getContext(), InstallStatusReceiver.class);
-            int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0;
-            PendingIntent pendingIntent = PendingIntent.getBroadcast(getContext(), androidSessionId, callbackIntent, flags);
+            Intent callbackIntent = new Intent(RootlessSaiPiBroadcastReceiver.ACTION_DELIVER_PI_EVENT);
+            PendingIntent pendingIntent = PendingIntent.getBroadcast(getContext(), 0, callbackIntent, 0);
             session.commit(pendingIntent.getIntentSender());
         } catch (Exception e) {
             Log.w(TAG, e);
@@ -129,17 +122,16 @@ public class RootlessSaiPackageInstaller extends BaseSaiPackageInstaller impleme
 
     @Override
     public void onInstallationSucceeded(int androidSessionId, String packageName) {
-        String sessionId = mAndroidPiSessionIdToSaiPiSessionId.remove(androidSessionId);
+        String sessionId = mAndroidPiSessionIdToSaiPiSessionId.get(androidSessionId);
         if (sessionId == null)
             return;
 
-        mSessionIdToAppTempName.remove(sessionId);
         setSessionState(sessionId, new SaiPiSessionState.Builder(sessionId, SaiPiSessionStatus.INSTALLATION_SUCCEED).packageName(packageName).resolvePackageMeta(getContext()).build());
     }
 
     @Override
     public void onInstallationFailed(int androidSessionId, String shortError, @Nullable String fullError, @Nullable Exception exception) {
-        String sessionId = mAndroidPiSessionIdToSaiPiSessionId.remove(androidSessionId);
+        String sessionId = mAndroidPiSessionIdToSaiPiSessionId.get(androidSessionId);
         if (sessionId == null)
             return;
 
