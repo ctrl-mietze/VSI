@@ -43,9 +43,7 @@ public class VsiSystemInstallerHook implements IXposedHookLoadPackage {
         }
 
         if ("android".equals(lpparam.packageName)) {
-            // Do not register installer-policy hooks inside system_server.
-            // Provider lookups during package verification can deadlock PMS/AMS/AppOps.
-            // Keep the platform installation and version checks unchanged.
+            hookSystemServerPolicies(lpparam.classLoader);
             return;
         }
 
